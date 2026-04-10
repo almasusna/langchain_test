@@ -4,7 +4,6 @@ from langchain_core.runnables.history import RunnableWithMessageHistory
 import dotenv
 dotenv.load_dotenv()
 
-
 llm = ChatOpenAI(model="gpt-4o")
 
 store = {}

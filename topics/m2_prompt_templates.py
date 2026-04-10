@@ -12,7 +12,9 @@ prompt = ChatPromptTemplate.from_messages([
     ("human", "Explain {concept} with a short code example.")
 ])
 
-
 filled = prompt.format_messages(language="Python", concept="decorators")
+
+# print(filled[1])
+
 response = llm.invoke(filled)
 print(response.content)
