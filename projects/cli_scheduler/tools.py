@@ -72,4 +72,84 @@ def add_appointment_agent(date_str: str, title: str, duration: int, location: st
     
     add_appointment(title=title, date=dt.strftime("%Y-%m-%d"), time=dt.strftime("%H:%M"), duration=duration, location=location, notes=notes)
 
-appointment_tools = [get_upcoming_appointments_agent, get_current_datetime, add_appointment_agent]
+@tool
+def delete_appointment_agent(appointment_id: str, cancel_only: bool = False) -> dict:
+    """Deletes or cancels an appointment by its ID.
+
+    Args:
+        appointment_id: The unique ID of the appointment to delete or cancel.
+        cancel_only: If True, soft-cancels the appointment (keeps the record but marks it cancelled). 
+                     If False (default), permanently removes the appointment.
+    """
+    appointment = get_appointment_by_id(appointment_id)
+    if appointment is None:
+        return {"error": f"Appointment with id '{appointment_id}' not found."}
+
+    if cancel_only:
+        result = cancel_appointment(appointment_id)
+        return {"success": True, "message": "Appointment cancelled.", "appointment": result}
+    else:
+        result = remove_appointment(appointment_id)
+        return {"success": True, "message": "Appointment permanently deleted.", "appointment": result}
+
+@tool
+def edit_appointment_agent(
+    appointment_id: str,
+    date_str: str = None,
+    title: str = None,
+    duration: int = None,
+    location: str = None,
+    notes: str = None,
+) -> dict:
+    """Edits an existing appointment by its ID. Only provided fields will be updated.
+
+    Args:
+        appointment_id: The unique ID of the appointment to edit.
+        date_str: Optional new date/time as a human readable string e.g. 'next Friday at 2pm', 'tomorrow at 10am'.
+        title: Optional new title for the appointment.
+        duration: Optional new duration in minutes.
+        location: Optional new location.
+        notes: Optional new notes.
+    """
+    import dateparser
+
+    appointment = get_appointment_by_id(appointment_id)
+    if appointment is None:
+        return {"error": f"Appointment with id '{appointment_id}' not found."}
+
+    changes = {}
+
+    if date_str:
+        dt = dateparser.parse(date_str, settings={
+            "PREFER_DATES_FROM": "future",
+            "RELATIVE_BASE": datetime.now(),
+            "TIMEZONE": "Asia/Almaty",
+            "RETURN_AS_TIMEZONE_AWARE": True
+        })
+        if dt is None:
+            return {"error": f"Could not parse date: {date_str}"}
+        changes["date"] = dt.strftime("%Y-%m-%d")
+        changes["time"] = dt.strftime("%H:%M")
+
+    if title is not None:
+        changes["title"] = title
+    if duration is not None:
+        changes["duration"] = duration
+    if location is not None:
+        changes["location"] = location
+    if notes is not None:
+        changes["notes"] = notes
+
+    if not changes:
+        return {"error": "No fields provided to update."}
+
+    result = update_appointment(appointment_id, **changes)
+    return {"success": True, "message": "Appointment updated.", "appointment": result}
+
+appointment_tools = [
+    get_upcoming_appointments_agent,
+    get_current_datetime,
+    add_appointment_agent,
+    delete_appointment_agent,
+    edit_appointment_agent,
+]
